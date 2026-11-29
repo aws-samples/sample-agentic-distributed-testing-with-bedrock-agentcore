@@ -17,3 +17,14 @@ export function trapTarget(items, active, shift) {
 }
 
 export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Whether a dialog should pull focus onto its own box. Focus already on a control inside
+ * it (an autoFocus field) is always left alone. On open (lostOnly false) focus anywhere else
+ * moves in; afterwards (lostOnly true) only focus that fell to the page body does, which is
+ * what a removed focused control leaves behind.
+ */
+export function needsBoxFocus(active, box, body, lostOnly = false) {
+  if (active && box.contains(active)) return false
+  return lostOnly ? (!active || active === body) : true
+}

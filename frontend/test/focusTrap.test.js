@@ -25,3 +25,22 @@ test('a dialog with one item keeps focus on it; with none, nothing to move', () 
   assert.equal(trapTarget([a], a, true), a)
   assert.equal(trapTarget([], 'box', false), null)
 })
+
+import { needsBoxFocus } from '../src/utils/focusTrap.js'
+
+test('focus already on a control inside the dialog (an autoFocus text box) is left alone', () => {
+  const field = {}
+  assert.equal(needsBoxFocus(field, { contains: (x) => x === field }, 'body'), false)
+})
+
+test('focus on the page body or nowhere (a removed control) goes to the dialog box', () => {
+  const box = { contains: () => false }
+  assert.equal(needsBoxFocus('body', box, 'body', true), true)
+  assert.equal(needsBoxFocus(null, box, 'body', true), true)
+})
+
+test('on open, focus on the opener outside the dialog moves in; later it is not taken over', () => {
+  const box = { contains: () => false }
+  assert.equal(needsBoxFocus('opener', box, 'body'), true)
+  assert.equal(needsBoxFocus('opener', box, 'body', true), false)
+})

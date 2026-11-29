@@ -1,20 +1,26 @@
 import { useEffect, useId, useRef } from 'react'
 import styles from './Modal.module.css'
 import Icon from './Icon'
-import { trapTarget, FOCUSABLE } from '../utils/focusTrap'
+import { trapTarget, needsBoxFocus, FOCUSABLE } from '../utils/focusTrap'
 
 // closeOnEscape and trapFocus are opt-in so dialogs holding typed input (AI drafts, settings) keep
 // their current behaviour; a click outside still closes every dialog as before.
 export default function Modal({ open, onClose, title, children, footer, width, closeOnEscape = false, trapFocus = false }) {
   const titleId = useId()
   const boxRef = useRef(null)
-  // Move focus into the dialog on open and give it back to the opener on close.
+  // trapFocus dialogs only: take focus on open (unless a field inside already has it), give it
+  // back to the opener on close, and take it again if the focused control is removed (Escape and
+  // Tab keep working). Other dialogs behave as they did before.
   useEffect(() => {
-    if (!open) return
+    if (!open || !trapFocus) return
+    const box = boxRef.current
     const opener = document.activeElement
-    boxRef.current?.focus()
-    return () => { if (opener instanceof HTMLElement) opener.focus() }
-  }, [open])
+    const reclaim = (lostOnly) => { if (needsBoxFocus(document.activeElement, box, document.body, lostOnly)) box.focus() }
+    reclaim(false)
+    const observer = new MutationObserver(() => reclaim(true))
+    observer.observe(box, { childList: true, subtree: true })
+    return () => { observer.disconnect(); if (opener instanceof HTMLElement) opener.focus() }
+  }, [open, trapFocus])
   if (!open) return null
   const onKeyDown = (e) => {
     if (closeOnEscape && e.key === 'Escape') { e.stopPropagation(); onClose() }
